@@ -1,0 +1,10 @@
+
+ncbi:
+  email: sapirg2079@gmail.com
+  api_key: ""
+  batch_size: 25
+  request_delay: 0.4
+
+alignment:
+  clustalo_path: ""
+  muscle_path: ""

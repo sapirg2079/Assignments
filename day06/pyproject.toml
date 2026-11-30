@@ -1,0 +1,21 @@
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ncbi-protein-analyzer"
+version = "0.1.0"
+description = "Desktop GUI for searching NCBI Protein, analyzing sequences, and visualizing results"
+requires-python = ">=3.10"
+dependencies = [
+    "biopython>=1.83",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+ncbi-protein-analyzer = "ncbi_protein_analyzer.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
