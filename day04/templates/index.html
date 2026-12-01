@@ -165,9 +165,104 @@
             color: var(--text);
         }
 
+        .upload-guide {
+            display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .guide-panel {
+            padding: 16px;
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            background: #fff;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .guide-instructions {
+            background: var(--primary-soft);
+            border-color: #bfd3fb;
+            border-left: 4px solid var(--primary);
+        }
+
+        .guide-panel h2 {
+            margin: 0 0 10px;
+            color: var(--text);
+            font-size: 1.05rem;
+        }
+
+        .guide-panel strong,
+        .guide-panel code {
+            color: var(--text);
+        }
+
+        .guide-steps {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .guide-steps li + li {
+            margin-top: 6px;
+        }
+
+        .csv-header {
+            display: table;
+            margin: 6px 0;
+            padding: 4px 8px;
+            border: 1px solid #bfd3fb;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .guide-count {
+            margin: 12px 0 0;
+            padding-top: 12px;
+            border-top: 1px solid #bfd3fb;
+        }
+
+        .column-definitions {
+            margin: 0;
+        }
+
+        .column-definitions dt {
+            font-weight: 700;
+        }
+
+        .column-definitions dd {
+            margin: 3px 0 0;
+        }
+
+        .column-definitions dd + dt {
+            margin-top: 12px;
+        }
+
+        .metric-description {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .metric-formula {
+            display: block;
+            margin-top: 8px;
+            color: var(--text);
+        }
+
         .graph-container {
             background: #f9fbff;
             text-align: center;
+        }
+
+        .graph-note {
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin: 12px 0 0;
+            text-align: left;
         }
 
         .graph-container img {
@@ -180,6 +275,10 @@
         }
 
         @media (max-width: 600px) {
+            .upload-guide {
+                grid-template-columns: 1fr;
+            }
+
             .container {
                 padding: 24px 18px;
             }
@@ -200,22 +299,60 @@
         <p class="subtitle">Upload a CSV file to calculate average growth rate and monitor biomass yield over time.</p>
 
         <form method="POST" enctype="multipart/form-data">
+            <div class="upload-guide">
+                <section class="guide-panel guide-instructions" aria-labelledby="csv-title">
+                    <h2 id="csv-title">Prepare your CSV</h2>
+                    <ol id="csv-steps" class="guide-steps">
+                        <li>Save the file as <strong>CSV (comma delimited)</strong>.</li>
+                        <li>
+                            Use two columns with this header row
+                            <code class="csv-header">time_hours,od600</code>
+                        </li>
+                        <li>Enter one measurement per row, ordered from earliest to latest, with no duplicate times.</li>
+                    </ol>
+                    <p id="csv-count" class="guide-count">
+                        <strong>At least 2 measurements</strong> for average growth rate.
+                        Phase detection needs at least 4 consecutive positive OD600 readings that fit exponential growth.
+                        The app has no maximum row count.
+                    </p>
+                </section>
+
+                <section class="guide-panel" aria-labelledby="columns-title">
+                    <h2 id="columns-title">What each column means</h2>
+                    <dl class="column-definitions">
+                        <dt><code>time_hours</code></dt>
+                        <dd>The time of each measurement in hours.</dd>
+                        <dt><code>od600</code></dt>
+                        <dd>Optical density measured at 600 nm, used to estimate the density of the bacterial culture.</dd>
+                    </dl>
+                </section>
+            </div>
+
             <label for="file">Growth Data (CSV)</label>
-            <input type="file" name="file" accept=".csv" required>
+            <input type="file" id="file" name="file" accept=".csv" aria-describedby="csv-steps csv-count" required>
             <button type="submit">Analyze Growth</button>
         </form>
 
-        {% if rate is not none %}
+        {% if rate is defined and rate is not none %}
             <div class="result">
                 <h2>Analysis Results</h2>
                 <div class="results-grid">
                     <div class="metric">
                         <span class="metric-label">Average Growth Rate</span>
                         <span class="metric-value">{{ "%.3f"|format(rate) }} OD/hr</span>
+                        <p class="metric-description">
+                            The average change in OD600 per hour between the first and last rows of the CSV.
+                            <code class="metric-formula">(OD<sub>last</sub> − OD<sub>first</sub>) / (t<sub>last</sub> − t<sub>first</sub>)</code>
+                            Here, <var>t</var> is the measurement time in hours.
+                        </p>
                     </div>
                     <div class="metric">
                         <span class="metric-label">Max Yield</span>
                         <span class="metric-value">{{ "%.3f"|format(max_yield) }} OD</span>
+                        <p class="metric-description">
+                            The highest OD600 measurement in the entire CSV. The peak can occur before the final measurement.
+                            <code class="metric-formula">max(od600)</code>
+                        </p>
                     </div>
                 </div>
             </div>
@@ -224,7 +361,16 @@
         {% if graph_url %}
             <div class="graph-container">
                 <h2>Growth Curve</h2>
-                <img src="{{ graph_url }}?v={{ range(1, 1000) | random }}" alt="Growth Curve">
+                <img src="{{ graph_url }}?v={{ range(1, 1000) | random }}" alt="OD600 over time, with estimated phase ranges in the legend" aria-describedby="graph-note">
+                <p id="graph-note" class="graph-note">
+                    Shaded ranges are estimates. A post-peak decline indicates falling OD600.
+                    Confirming cell death requires a viability measurement.
+                </p>
+                <p class="graph-note">
+                    During exponential growth, OD600 changes by roughly the same factor per hour.
+                    Taking the natural logarithm turns that pattern into a straight line.
+                    Linear regression estimates its slope from several measurements.
+                </p>
             </div>
         {% endif %}
 
