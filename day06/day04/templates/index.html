@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Growth Rate Calculator</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --panel: rgba(255, 255, 255, 0.96);
+            --panel-border: #dfe8f3;
+            --text: #172033;
+            --muted: #5b6b82;
+            --primary: #1d4ed8;
+            --primary-dark: #163bb8;
+            --primary-soft: #eaf1ff;
+            --success: #0f8f65;
+            --success-soft: #e9f9f2;
+            --danger: #d92d20;
+            --danger-soft: #fff1f1;
+            --shadow: rgba(15, 23, 42, 0.08);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #edf4ff 0%, #f8fafc 40%, #eefaf7 100%);
+            color: var(--text);
+            padding: 32px 18px;
+        }
+
+        .container {
+            width: min(760px, 100%);
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 22px;
+            box-shadow: 0 14px 40px var(--shadow);
+            padding: 32px 28px;
+            backdrop-filter: blur(8px);
+        }
+
+        .eyebrow {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 18px 0 10px;
+            font-size: clamp(2rem, 4vw, 2.6rem);
+            line-height: 1.2;
+            letter-spacing: -0.04em;
+        }
+
+        .subtitle {
+            margin: 0 0 28px;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        form {
+            background: #f8fafc;
+            border: 1px solid var(--panel-border);
+            border-radius: 18px;
+            padding: 22px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        input[type="file"] {
+            width: 100%;
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: var(--text);
+        }
+
+        button {
+            appearance: none;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 22px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 10px 24px rgba(29, 78, 216, 0.25);
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        .result,
+        .error,
+        .graph-container {
+            margin-top: 26px;
+            border-radius: 18px;
+            padding: 22px;
+            border: 1px solid var(--panel-border);
+        }
+
+        .result {
+            background: var(--success-soft);
+            border-left: 5px solid var(--success);
+        }
+
+        .error {
+            background: var(--danger-soft);
+            border-left: 5px solid var(--danger);
+            color: #7a1f1f;
+        }
+
+        .result h2,
+        .error h2,
+        .graph-container h2 {
+            margin: 0 0 16px;
+            font-size: 1.2rem;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+        }
+
+        .metric {
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(15, 143, 101, 0.15);
+            border-radius: 14px;
+            padding: 14px 16px;
+        }
+
+        .metric-label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.8rem;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .upload-guide {
+            display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .guide-panel {
+            padding: 16px;
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            background: #fff;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .guide-instructions {
+            background: var(--primary-soft);
+            border-color: #bfd3fb;
+            border-left: 4px solid var(--primary);
+        }
+
+        .guide-panel h2 {
+            margin: 0 0 10px;
+            color: var(--text);
+            font-size: 1.05rem;
+        }
+
+        .guide-panel strong,
+        .guide-panel code {
+            color: var(--text);
+        }
+
+        .guide-steps {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .guide-steps li + li {
+            margin-top: 6px;
+        }
+
+        .csv-header {
+            display: table;
+            margin: 6px 0;
+            padding: 4px 8px;
+            border: 1px solid #bfd3fb;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .guide-count {
+            margin: 12px 0 0;
+            padding-top: 12px;
+            border-top: 1px solid #bfd3fb;
+        }
+
+        .column-definitions {
+            margin: 0;
+        }
+
+        .column-definitions dt {
+            font-weight: 700;
+        }
+
+        .column-definitions dd {
+            margin: 3px 0 0;
+        }
+
+        .column-definitions dd + dt {
+            margin-top: 12px;
+        }
+
+        .metric-description {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .metric-formula {
+            display: block;
+            margin-top: 8px;
+            color: var(--text);
+        }
+
+        .graph-container {
+            background: #f9fbff;
+            text-align: center;
+        }
+
+        .graph-note {
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin: 12px 0 0;
+            text-align: left;
+        }
+
+        .graph-container img {
+            display: block;
+            max-width: 100%;
+            margin: 0 auto;
+            border-radius: 12px;
+            border: 1px solid #dfe8f3;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+        }
+
+        @media (max-width: 600px) {
+            .upload-guide {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 24px 18px;
+            }
+
+            form,
+            .result,
+            .error,
+            .graph-container {
+                padding: 18px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="eyebrow">Laboratory Analytics</span>
+        <h1>Bacterial Growth Analysis</h1>
+        <p class="subtitle">Upload a CSV file to calculate average growth rate and monitor biomass yield over time.</p>
+
+        <form method="POST" enctype="multipart/form-data">
+            <div class="upload-guide">
+                <section class="guide-panel guide-instructions" aria-labelledby="csv-title">
+                    <h2 id="csv-title">Prepare your CSV</h2>
+                    <ol id="csv-steps" class="guide-steps">
+                        <li>Save the file as <strong>CSV (comma delimited)</strong>.</li>
+                        <li>
+                            Use two columns with this header row
+                            <code class="csv-header">time_hours,od600</code>
+                        </li>
+                        <li>Enter one measurement per row, ordered from earliest to latest, with no duplicate times.</li>
+                    </ol>
+                    <p id="csv-count" class="guide-count">
+                        <strong>At least 2 measurements</strong> for average growth rate.
+                        Phase detection needs at least 4 consecutive positive OD600 readings that fit exponential growth.
+                        The app has no maximum row count.
+                    </p>
+                </section>
+
+                <section class="guide-panel" aria-labelledby="columns-title">
+                    <h2 id="columns-title">What each column means</h2>
+                    <dl class="column-definitions">
+                        <dt><code>time_hours</code></dt>
+                        <dd>The time of each measurement in hours.</dd>
+                        <dt><code>od600</code></dt>
+                        <dd>Optical density measured at 600 nm, used to estimate the density of the bacterial culture.</dd>
+                    </dl>
+                </section>
+            </div>
+
+            <label for="file">Growth Data (CSV)</label>
+            <input type="file" id="file" name="file" accept=".csv" aria-describedby="csv-steps csv-count" required>
+            <button type="submit">Analyze Growth</button>
+        </form>
+
+        {% if rate is defined and rate is not none %}
+            <div class="result">
+                <h2>Analysis Results</h2>
+                <div class="results-grid">
+                    <div class="metric">
+                        <span class="metric-label">Average Growth Rate</span>
+                        <span class="metric-value">{{ "%.3f"|format(rate) }} OD/hr</span>
+                        <p class="metric-description">
+                            The average change in OD600 per hour between the first and last rows of the CSV.
+                            <code class="metric-formula">(OD<sub>last</sub> − OD<sub>first</sub>) / (t<sub>last</sub> − t<sub>first</sub>)</code>
+                            Here, <var>t</var> is the measurement time in hours.
+                        </p>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Max Yield</span>
+                        <span class="metric-value">{{ "%.3f"|format(max_yield) }} OD</span>
+                        <p class="metric-description">
+                            The highest OD600 measurement in the entire CSV. The peak can occur before the final measurement.
+                            <code class="metric-formula">max(od600)</code>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if graph_url %}
+            <div class="graph-container">
+                <h2>Growth Curve</h2>
+                <img src="{{ graph_url }}?v={{ range(1, 1000) | random }}" alt="OD600 over time, with estimated phase ranges in the legend" aria-describedby="graph-note">
+                <p id="graph-note" class="graph-note">
+                    Shaded ranges are estimates. A post-peak decline indicates falling OD600.
+                    Confirming cell death requires a viability measurement.
+                </p>
+                <p class="graph-note">
+                    During exponential growth, OD600 changes by roughly the same factor per hour.
+                    Taking the natural logarithm turns that pattern into a straight line.
+                    Linear regression estimates its slope from several measurements.
+                </p>
+            </div>
+        {% endif %}
+
+        {% if error %}
+            <div class="error">
+                <h2>Upload Error</h2>
+                <p>{{ error }}</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
